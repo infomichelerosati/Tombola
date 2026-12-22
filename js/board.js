@@ -1,4 +1,5 @@
 import firebaseConfig from './firebase-config.js';
+import { SMORFIA_NAPOLETANA } from './smorfia.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getFirestore, doc, setDoc, onSnapshot, updateDoc, arrayUnion, deleteDoc, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
@@ -49,9 +50,10 @@ if ('speechSynthesis' in window) {
 // UI Elements
 const mainGrid = document.getElementById('main-grid');
 const lastNumberDisplay = document.getElementById('last-number');
+const lastNumberSmorfia = document.getElementById('last-number-smorfia');
 const btnExtract = document.getElementById('btn-extract');
 const btnReset = document.getElementById('btn-reset');
-const connectionStatus = document.getElementById('connection-status');
+const connectionBadge = document.getElementById('connection-badge');
 const cardPriceDisplay = document.getElementById('card-price-display');
 const btnStartGame = document.getElementById('btn-start-game');
 const lobbyOverlay = document.getElementById('lobby-overlay');
@@ -187,14 +189,28 @@ function playBumBum(callback) {
     setTimeout(callback, 1200);
 }
 
+function updateLastNumberDisplay(number, animate = false) {
+    lastNumberDisplay.textContent = number;
+    if (animate) {
+        lastNumberDisplay.style.animation = 'none';
+        lastNumberDisplay.offsetHeight;
+        lastNumberDisplay.style.animation = 'numberPop 0.5s ease-out';
+    }
+    if (lastNumberSmorfia) {
+        const meaning = SMORFIA_NAPOLETANA[number] || '';
+        lastNumberSmorfia.textContent = meaning;
+        lastNumberSmorfia.classList.toggle('placeholder', !meaning);
+    }
+}
+
 function updateUI(number) {
     const cell = document.getElementById(`num-${number}`);
     if (cell && !cell.classList.contains('extracted')) {
-        cell.classList.add('extracted');
-        lastNumberDisplay.textContent = number;
-        lastNumberDisplay.style.animation = 'none';
-        lastNumberDisplay.offsetHeight; 
-        lastNumberDisplay.style.animation = 'numberPop 0.5s ease-out';
+        document.querySelectorAll('.number-cell.latest-extracted').forEach(el => {
+            el.classList.remove('latest-extracted');
+        });
+        cell.classList.add('extracted', 'latest-extracted');
+        updateLastNumberDisplay(number, true);
     }
 }
 
@@ -202,15 +218,21 @@ function resetLocalUI() {
     extractedNumbers = [];
     availableNumbers = Array.from({length: 90}, (_, i) => i + 1);
     lastNumberDisplay.textContent = '--';
+    if (lastNumberSmorfia) {
+        lastNumberSmorfia.textContent = 'Smorfia Napoletana';
+        lastNumberSmorfia.classList.add('placeholder');
+    }
     window.gameOverShown = false;
     document.querySelectorAll('.number-cell').forEach(cell => {
-        cell.classList.remove('extracted');
+        cell.classList.remove('extracted', 'latest-extracted');
     });
 }
 
 // Ascolta i cambiamenti da Firestore
 onSnapshot(gameDocRef, async (docSnap) => {
-    connectionStatus.innerHTML = `<i class="fas fa-circle" style="color: var(--success);"></i> Connesso`;
+    if (connectionBadge) {
+        connectionBadge.innerHTML = `<i class="fas fa-circle" style="color: var(--success);"></i> Connesso`;
+    }
     if (!docSnap.exists()) {
         resetLocalUI();
         updatePrizeUI(0);
@@ -238,7 +260,7 @@ onSnapshot(gameDocRef, async (docSnap) => {
         });
     }
 
-    if (data.lastNumber) lastNumberDisplay.textContent = data.lastNumber;
+    if (data.lastNumber) updateLastNumberDisplay(data.lastNumber, false);
 
     if (data.settings) {
         cardPrice = data.settings.card_price || 1.0;
@@ -334,8 +356,9 @@ onSnapshot(collection(db, "tombola_premium", roomId, "sales"), (querySnapshot) =
 
 // Avvio Partita
 btnStartGame.addEventListener('click', async () => {
-    // Sblocca Full Screen
-    if (!document.fullscreenElement) toggleFullScreen();
+    // Sblocca Full Screen (cross-browser Smart TV) & Wake Lock
+    enterFullScreen();
+    requestWakeLock();
     
     // SBLOCCO AUDIO AGGRESSIVO (Necessario per Smart TV)
     if ('speechSynthesis' in window) {
@@ -552,7 +575,10 @@ window.setCardPrice = async function() {
     });
 }
 
-btnExtract.addEventListener('click', extractNumber);
+btnExtract.addEventListener('click', () => {
+    if (!wakeLock) requestWakeLock();
+    extractNumber();
+});
 btnReset.addEventListener('click', resetGame);
 cardPriceDisplay.parentElement.addEventListener('click', setCardPrice);
 
@@ -585,8 +611,48 @@ function stopAutoExtract() {
     }
 }
 
+// Effetto neve natalizia leggero (GPU-friendly)
+function initChristmasSnow() {
+    const container = document.getElementById('snow-container');
+    if (!container) return;
+    container.innerHTML = '';
+
+    const flakeCount = 32;
+    for (let i = 0; i < flakeCount; i++) {
+        const flake = document.createElement('span');
+        flake.className = 'snowflake';
+        flake.textContent = i % 3 === 0 ? '❄' : '•';
+        const isDot = flake.textContent === '•';
+        const size = isDot ? (8 + Math.random() * 10) : (9 + Math.random() * 9);
+        const left = Math.random() * 100;
+        const duration = 9 + Math.random() * 9; // 9s - 18s
+        const delay = -Math.random() * duration;
+        const drift = (Math.random() * 55 - 27.5).toFixed(1) + 'px';
+        const opacity = (0.42 + Math.random() * 0.43).toFixed(2);
+
+        flake.style.left = `${left}%`;
+        flake.style.fontSize = `${size.toFixed(1)}px`;
+        flake.style.animationDuration = `${duration.toFixed(2)}s`;
+        flake.style.animationDelay = `${delay.toFixed(2)}s`;
+        flake.style.setProperty('--flake-drift', drift);
+        flake.style.setProperty('--flake-opacity', opacity);
+        container.appendChild(flake);
+    }
+}
+
+window.toggleSnow = function() {
+    const container = document.getElementById('snow-container');
+    const btn = document.getElementById('btn-toggle-snow');
+    if (!container) return;
+    const isHidden = container.classList.toggle('snow-hidden');
+    if (btn) {
+        btn.classList.toggle('is-off', isHidden);
+    }
+};
+
 // Inizializzazione UI
 initBoardUI();
+initChristmasSnow();
 updatePrizeUI(0);
 
 window.shareWhatsApp = function() {
@@ -595,12 +661,82 @@ window.shareWhatsApp = function() {
     window.open(url, '_blank');
 }
 
-window.toggleFullScreen = function() {
-    if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(err => {
-            console.error(`Error attempting to enable full-screen mode: ${err.message}`);
-        });
-    } else {
-        document.exitFullscreen();
+// Cross-browser Fullscreen helpers per Smart TV (Tizen, webOS, Android TV, Fire TV)
+function getFullscreenElement() {
+    return document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.msFullscreenElement ||
+        null;
+}
+
+function enterFullScreen() {
+    if (getFullscreenElement()) return;
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (!req) return;
+    try {
+        const res = req.call(el);
+        if (res && typeof res.catch === 'function') {
+            res.catch(err => {
+                console.warn(`Fullscreen non disponibile: ${err.message}`);
+            });
+        }
+    } catch (err) {
+        console.warn(`Fullscreen non disponibile: ${err.message}`);
     }
 }
+
+function exitFullScreenMode() {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (!exit) return;
+    try {
+        const res = exit.call(document);
+        if (res && typeof res.catch === 'function') {
+            res.catch(() => {});
+        }
+    } catch (err) {
+        console.warn(`Errore uscita fullscreen: ${err.message}`);
+    }
+}
+
+function updateFullscreenButton() {
+    const btn = document.getElementById('btn-fullscreen');
+    if (!btn) return;
+    if (getFullscreenElement()) {
+        btn.innerHTML = '<i class="fas fa-compress"></i> ESCI';
+    } else {
+        btn.innerHTML = '<i class="fas fa-expand"></i> FULL SCREEN';
+    }
+}
+
+['fullscreenchange', 'webkitfullscreenchange', 'msfullscreenchange'].forEach(evt => {
+    document.addEventListener(evt, updateFullscreenButton);
+});
+
+window.toggleFullScreen = function() {
+    if (!getFullscreenElement()) {
+        enterFullScreen();
+    } else {
+        exitFullScreenMode();
+    }
+};
+
+// Screen Wake Lock API: evita lo screensaver della Smart TV durante la partita
+let wakeLock = null;
+async function requestWakeLock() {
+    if (!('wakeLock' in navigator) || !navigator.wakeLock) return;
+    try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+        });
+    } catch (err) {
+        wakeLock = null;
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !wakeLock) {
+        requestWakeLock();
+    }
+});
