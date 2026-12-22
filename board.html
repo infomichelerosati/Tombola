@@ -12,7 +12,14 @@
     <script src="./vendor/confetti.browser.min.js"></script>
     
     <style>
-        /* Specific Board Layout - Full Screen & Smart TV Christmas Theme */
+        html:fullscreen,
+        html:-webkit-full-screen {
+            width: 100%;
+            height: 100%;
+            background-color: #16060b;
+        }
+
+        /* Specific Board Layout - Full Screen & Smart TV Christmas Theme (GPU-Safe) */
         body.board-page {
             position: relative;
             background-color: #16060b;
@@ -22,17 +29,18 @@
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
+            background-attachment: scroll;
             color: var(--text-main);
             padding: 14px 22px;
             padding: clamp(10px, 1.8vh, 22px) clamp(14px, 2.2vw, 34px);
         }
 
         body.board-page .glass {
-            background: rgba(28, 7, 12, 0.34);
-            backdrop-filter: blur(5px);
-            -webkit-backdrop-filter: blur(5px);
+            background: rgba(26, 7, 12, 0.48);
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
             border: 1px solid rgba(255, 215, 110, 0.42);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 235, 180, 0.18);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 235, 180, 0.18);
         }
 
         /* Twinkling Christmas Fairy Lights along top edge */
@@ -73,25 +81,25 @@
 
         .christmas-lights span.bulb-gold {
             background: #ffd56b;
-            box-shadow: 0 0 10px #ffd56b, 0 0 18px rgba(255, 213, 107, 0.8);
+            box-shadow: 0 0 8px rgba(255, 213, 107, 0.85);
             animation-delay: 0s;
         }
 
         .christmas-lights span.bulb-red {
             background: #ff3b4e;
-            box-shadow: 0 0 10px #ff3b4e, 0 0 18px rgba(255, 59, 78, 0.85);
+            box-shadow: 0 0 8px rgba(255, 59, 78, 0.85);
             animation-delay: 0.55s;
         }
 
         .christmas-lights span.bulb-green {
             background: #2ecc71;
-            box-shadow: 0 0 10px #2ecc71, 0 0 18px rgba(46, 204, 113, 0.8);
+            box-shadow: 0 0 8px rgba(46, 204, 113, 0.85);
             animation-delay: 1.1s;
         }
 
         .christmas-lights span.bulb-white {
             background: #fff4d2;
-            box-shadow: 0 0 10px #fff4d2, 0 0 18px rgba(255, 244, 210, 0.85);
+            box-shadow: 0 0 8px rgba(255, 244, 210, 0.85);
             animation-delay: 1.65s;
         }
 
@@ -115,11 +123,9 @@
             top: -5vh;
             color: #fff8e7;
             user-select: none;
-            will-change: transform, opacity;
             animation-name: snowfall;
             animation-timing-function: linear;
             animation-iteration-count: infinite;
-            text-shadow: 0 0 8px rgba(255, 241, 190, 0.9);
         }
 
         header {
@@ -137,12 +143,12 @@
             flex-wrap: nowrap;
             gap: 12px;
             flex-shrink: 0;
-            background: rgba(34, 8, 14, 0.36);
+            background: rgba(26, 7, 12, 0.48);
             border: 1px solid rgba(255, 215, 110, 0.45);
             border-radius: 14px;
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 235, 180, 0.2);
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 235, 180, 0.2);
         }
 
         .christmas-accent {
@@ -247,9 +253,9 @@
             grid-template-rows: repeat(9, minmax(0, 1fr));
             gap: 6px;
             gap: clamp(4px, 0.7vh, 8px);
-            background: rgba(18, 6, 10, 0.26);
+            background: rgba(18, 6, 10, 0.36);
             border: 1.5px solid rgba(255, 215, 110, 0.42);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.32), inset 0 0 28px rgba(180, 20, 35, 0.15);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.32), inset 0 0 24px rgba(180, 20, 35, 0.15);
             padding: 8px;
             padding: clamp(6px, 1vh, 12px);
             border-radius: 16px;
@@ -257,8 +263,8 @@
             width: 100%;
             min-height: 0;
             min-width: 0;
-            backdrop-filter: blur(3px);
-            -webkit-backdrop-filter: blur(3px);
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
         }
 
         .number-cell {
@@ -472,9 +478,9 @@
             justify-content: center;
             padding: 16px;
             padding: clamp(12px, 2vh, 24px);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            background: rgba(12, 4, 8, 0.46);
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            background: rgba(12, 4, 8, 0.68);
             border-radius: 0;
             border: none;
         }
@@ -487,7 +493,7 @@
             padding: 24px;
             padding: clamp(18px, 3vh, 36px);
             text-align: center;
-            background: rgba(32, 8, 14, 0.62) !important;
+            background: rgba(32, 8, 14, 0.82) !important;
             border: 1.5px solid #ffd56b !important;
         }
 
@@ -558,8 +564,6 @@
         <span class="bulb-gold"></span><span class="bulb-red"></span><span class="bulb-green"></span><span class="bulb-white"></span>
         <span class="bulb-gold"></span><span class="bulb-red"></span><span class="bulb-green"></span><span class="bulb-white"></span>
         <span class="bulb-gold"></span><span class="bulb-red"></span><span class="bulb-green"></span><span class="bulb-white"></span>
-        <span class="bulb-gold"></span><span class="bulb-red"></span><span class="bulb-green"></span><span class="bulb-white"></span>
-        <span class="bulb-gold"></span><span class="bulb-red"></span>
     </div>
 
     <div id="snow-container" aria-hidden="true"></div>

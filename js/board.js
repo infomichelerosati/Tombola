@@ -19,13 +19,15 @@ const gameDocRef = doc(db, "tombola_premium", roomId);
 
 // Inizializza stanza se non esiste
 async function initRoom() {
-    const snap = await getDocs(collection(db, "tombola_premium"));
-    // Creiamo il documento base con stato LOBBY
-    await setDoc(gameDocRef, { 
-        status: 'LOBBY',
-        createdAt: Date.now(),
-        settings: { card_price: 1.0 }
-    }, { merge: true });
+    try {
+        await setDoc(gameDocRef, { 
+            status: 'LOBBY',
+            createdAt: Date.now(),
+            settings: { card_price: 1.0 }
+        }, { merge: true });
+    } catch (e) {
+        console.error('Errore inizializzazione stanza:', e);
+    }
 }
 initRoom();
 
@@ -481,10 +483,6 @@ onSnapshot(collection(db, "tombola_premium", roomId, "notifications"), async (qu
 async function handleWinRegistration(win) {
     // Usiamo il riferimento alla stanza corrente (gameDocRef)
     const docRef = gameDocRef;
-    // Per sicurezza leggiamo una volta sola
-    const docSnap = await getDocs(collection(db, "tombola_premium")); // Semplificato per leggere il parent
-    // In realtà usiamo updateDoc con logica atomica se possibile, ma per semplicità qui facciamo:
-    
     const wonPrizesPath = `wonPrizes.${win.type}`;
     
     // Aggiorniamo Firestore: aggiungiamo il giocatore alla lista per quel premio
@@ -617,7 +615,7 @@ function initChristmasSnow() {
     if (!container) return;
     container.innerHTML = '';
 
-    const flakeCount = 32;
+    const flakeCount = 14;
     for (let i = 0; i < flakeCount; i++) {
         const flake = document.createElement('span');
         flake.className = 'snowflake';
